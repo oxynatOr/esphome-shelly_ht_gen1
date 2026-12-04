@@ -190,10 +190,15 @@ Needs `g++`. In Docker with the project mounted read-only: the command is in the
 
 ---
 
+## 🔗 Requires
+
+[**Free-Shelly-OTA**](https://github.com/oxynatOr/free-shelly-ota) (`gen1_ota`): rBoot layout, boot confirmation and the OTA routes for the Gen1 devices.
+
 ## 🙏 Credits
 
-The Gen1 OTA part and the layouts come from [**Free-Shelly-OTA**](https://github.com/oxynatOr/free-shelly-ota). The ESPHome Builder OTA route uses a
-backend derived in part from ESPHome's own (GPL-3.0), see that repository.
+- [**ESPHome**](https://esphome.io/) — the framework this is a component for. The `esphome_ota` backend of `gen1_ota` is derived in part from ESPHome's own OTA backend (GPL-3.0).
+- **STMicroelectronics** (datasheet DS10668) and **Sensirion** (SHT30) — the pin functions of the STM32 were read from the public datasheet and checked on the board.
+- Everyone who tries this on their own unit and reports back: you will be listed here.
 
 ## 📄 License
 

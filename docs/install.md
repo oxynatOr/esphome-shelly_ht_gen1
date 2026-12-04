@@ -27,7 +27,7 @@ lists what is specific to the H&T.
 2. `esptool read-flash 0x0 0x200000 dump.bin` and keep `dump.bin` (it holds the stock firmware and the file system; it is yours, do not publish it).
 3. Build the config (`esphome compile`), convert `firmware.bin` into the rBoot image with `tools/gen1_ota.py convert` from the
    Free-Shelly-OTA repository and write it to slot 0 (`0x8000`). Write the unit's own stock app and file system to slot 1 as the fallback,
-   and the rBoot config sector at `0x7000` = "slot 0, previous 1, unconfirmed". Do **not** write the loader at `0x0` or the RF data at `0x1FC000`.
+   and the rBoot config sector at `0x7000` = "slot 0, previous 1, unconfirmed". Do **not** write the loader at `0x0` or anything from `0x1FB000` on (RF calibration and SDK parameters).
 4. Release GPIO0, power-cycle, read the log at 115200 baud. The log shows the SSID and IP of your network: keep it private.
 5. Way back: write the original dump to `0x0`.
 

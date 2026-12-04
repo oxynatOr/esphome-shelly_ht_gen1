@@ -93,12 +93,49 @@ Details and every frame: [**docs/stm-protocol.md**](docs/stm-protocol.md).
 
 ## 🚀 Quick start
 
-1. 📖 Read [**docs/install.md**](docs/install.md) — dump first, way back, UART route or stock-updater route.
+> [!IMPORTANT]
+> UART flashing is easy, **but a plain `esphome run` / `write_flash` of an ESPHome image over the stock firmware is the way to brick this
+> unit**: ESPHome does not know Shelly's rBoot layout, and the STM decides how long the ESP has power. Follow the layout below.
+
+### 🗺️ Flash layout (2 MB) — what `gen1_ota` needs to know
+
+ESPHome runs from **slot 0**; the stock firmware stays in **slot 1** as the way back. rBoot decides which slot starts.
+
+| Region | Address | Size | Content |
+|:-------|:-------:|:----:|:--------|
+| rBoot loader | `0x0` | 4 kB | **never write** |
+| rBoot config | `0x7000` | 4 kB | current slot, previous slot, unconfirmed flag, attempts |
+| App slot 0 | `0x8000` | 716 kB | **ESPHome** (installed here) |
+| File system 0 | `0xBB000` | 256 kB | stock file system (the staging area for OTA uses its end) |
+| App slot 1 | `0x108000` | 716 kB | stock app (the fallback) |
+| File system 1 | `0x1BB000` | 256 kB | stock file system of slot 1 |
+| RF calibration / SDK parameters | `0x1FB000` … `0x200000` | 20 kB | **never write** |
+
+The same table as a file: [`SHHT-1-stock.csv`](https://github.com/oxynatOr/free-shelly-ota/blob/feature/gen1-ota-component/experimental/gen1/components/gen1_ota/partitions/SHHT-1-stock.csv),
+shipped with `gen1_ota`. **Use this CSV for the H&T**: the rBoot config sits at `0x7000` here (at `0x1000` on e.g. the Shelly 1), and a build with the
+wrong CSV reads the wrong sector, never confirms its boot and falls back to the stock.
+
+### ✅ Before you flash
+
+1. 💾 **Dump the whole flash** and keep it (it holds your WiFi data): `esptool read-flash 0x0 0x200000 dump.bin`. Way back: write it to `0x0`.
 2. 🔑 Copy `secrets.example.yaml` to `secrets.yaml` and fill it in (git-ignored).
-3. 🧪 Start with [`examples/example-first-run.yaml`](examples/example-first-run.yaml): the ESP stays powered, good for a log and a first OTA.
-4. 🔋 Move to [`examples/example-battery.yaml`](examples/example-battery.yaml): hourly wake, Home Assistant, ESPHome OTA.
+3. 🧩 Use the config below as it is: `partitions: SHHT-1-stock.csv`, `confirm_after: 2s`, `done_delay` above it, `shutdown_flags: 4`.
+4. 🧪 Start with [`examples/example-first-run.yaml`](examples/example-first-run.yaml) (the ESP stays powered, good for a log and a first OTA), then move to
+   [`examples/example-battery.yaml`](examples/example-battery.yaml).
+5. 🔧 Write the image **converted to the rBoot format** to slot 0 (`tools/gen1_ota.py convert`, from Free-Shelly-OTA), keep the stock app and
+   file system in slot 1, and set the rBoot config to "slot 0, previous 1, unconfirmed". Never write the loader at `0x0` or `0x1FB000` and above.
+   Full steps for the UART route and for the route over the stock updater without a serial adapter: [**docs/install.md**](docs/install.md).
+6. 🚫 Never configure GPIO4 or GPIO5 in your YAML.
+
+### 📄 Minimal config
 
 ```yaml
+esphome:
+  name: shelly-ht-gen1
+
+esp8266:
+  board: esp_wroom_02
+
 external_components:
   - source: github://oxynatOr/esphome-shelly_ht_gen1
     components: [shelly_ht_gen1]
@@ -109,16 +146,46 @@ external_components:
       path: experimental/gen1/components
     components: [gen1_ota]
 
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      hidden: true                      # only if your SSID is hidden
+logger:
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+# ESPHome's own OTA, through the rBoot backend of gen1_ota (a plain `ota: esphome` would destroy the layout)
+ota:
+  - platform: esphome
+    encryption:
+safe_mode:
+  boot_is_good_after: 20s               # must stay below done_delay
+
+gen1_ota:
+  esphome_ota: true
+  own_protocol: true                    # TCP 8267 + gen1_ota.py stays as the emergency route
+  password: !secret gen1_ota_password
+  partitions: SHHT-1-stock.csv          # THE H&T LAYOUT, see above
+  confirm_after: 2s                     # must happen before the STM cuts the power
+
 shelly_ht_gen1:
   send_done: true
   shutdown_mode: stock
-  shutdown_flags: 4          # REQUIRED for the periodic wake
+  shutdown_flags: 4                     # REQUIRED for the periodic wake
   report_period: 1h
-  done_delay: 30s
+  done_delay: 30s                       # above confirm_after + WiFi + API
   temperature: { name: Temperature }
   humidity: { name: Humidity }
   battery_voltage: { name: Battery voltage }
+
+deep_sleep:                             # only sets the flag Home Assistant needs, the STM cuts the power
 ```
+
+> [!TIP]
+> Updating later: press the button (the unit stays awake), then ESPHome Builder "Install → Wirelessly" or
+> `python tools/gen1_ota.py push <firmware.bin> --host <ip> --partitions SHHT-1-stock.csv`. A crashing or unconfirmed image falls back to the stock slot.
 
 ---
 

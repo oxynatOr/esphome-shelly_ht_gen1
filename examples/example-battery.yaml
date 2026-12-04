@@ -1,0 +1,84 @@
+# Battery operation for a Shelly H&T Gen1 (SHHT-1), the setup that was run on one unit: hourly wake, Home Assistant over the
+# encrypted API, ESPHome's own OTA (Builder "Install -> Wirelessly") after a BUTTON wake.
+# The STM wakes the ESP, the ESP reads and publishes, then tells the STM "done" and the STM cuts its power until the next wake.
+# Pins and protocol: docs/stm-protocol.md. Never configure GPIO4/GPIO5 (STM BOOT0/NRST).
+esphome:
+  name: shelly-ht-gen1
+
+esp8266:
+  board: esp_wroom_02
+
+external_components:
+  # This repository (shelly_ht_gen1). Replace by `type: local, path: components` for a checkout.
+  - source: github://oxynatOr/esphome-shelly_ht_gen1
+    components: [shelly_ht_gen1]
+  # The OTA component for Shelly Gen1 (rBoot layout), from the Free-Shelly-OTA project.
+  - source:
+      type: git
+      url: https://github.com/oxynatOr/free-shelly-ota
+      ref: feature/gen1-ota-component
+      path: experimental/gen1/components
+    components: [gen1_ota]
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      hidden: true       # only if your SSID is hidden: connects directly instead of two empty scans first
+  reboot_timeout: 0s     # no reboot loop: after done_delay the STM cuts power anyway
+  ap:                    # fallback access point; the device is only awake briefly, so it rarely gets used
+    ssid: "shelly-ht-gen1"
+    password: !secret ap_password
+logger:
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key   # 32 bytes, base64; enter the same key in Home Assistant when adding the device
+
+# ESPHome's own OTA. Only valid together with `gen1_ota: esphome_ota: true`, which swaps in a backend that writes the rBoot slot
+# instead of eboot's COPY_RAW (the standard backend would destroy the rBoot layout).
+ota:
+  - platform: esphome
+    encryption:          # Noise; the key is taken from api: encryption: key
+
+# `ota: esphome` loads safe_mode, which counts a boot as good only after 60 s. A normal wake here lasts about 30 s, so make every
+# wake count as good.
+safe_mode:
+  boot_is_good_after: 20s   # must stay below done_delay
+
+gen1_ota:
+  esphome_ota: true
+  own_protocol: true     # keep TCP 8267 + gen1_ota.py as the emergency route
+  password: !secret gen1_ota_password
+  partitions: SHHT-1-stock.csv
+  confirm_after: 2s      # must happen before the STM cuts power
+
+shelly_ht_gen1:
+  keep_awake: 0s           # normal wake: do not ask the STM to keep the ESP alive
+  button_keep_awake: 900s  # button wake: stay awake and push an OTA now. The component ends the session itself at 80 %,
+                           # because an STM-initiated cut would stop the periodic wake (see docs/stm-protocol.md)
+  send_done: true
+  shutdown_mode: stock     # the stock shutdown sequence, needed for the periodic wake
+  shutdown_flags: 4        # REQUIRED for the periodic wake: the STM only arms its timer when bit 2 of the last cmd 2 flag byte is set
+  done_delay: 30s          # upper limit: hidden-SSID WiFi needed up to 18 s when the first attempt fails
+  done_when_sent: true     # shut down 2 s after Home Assistant has subscribed to the states (not tested on a unit with the API absent)
+  min_awake: 6s            # never earlier than this; must be longer than gen1_ota confirm_after
+  report_period: 1h        # wanted real interval; the STM wakes the ESP no earlier than about 177 s
+  stm_minute_seconds: 52.5 # one STM unit = 52.5 s real on the tested unit (the STM's timer is inexact; measure yours)
+  temperature_threshold_raw: 0   # 0 = no temperature-triggered wakes (a 1 degC threshold woke the unit early)
+  temperature: { name: Temperature }
+  humidity: { name: Humidity }
+  battery_voltage: { name: Battery voltage }
+  battery_level: { name: Battery }
+  button: { name: Button }
+  wake_reason: { name: Wake reason }
+  # Diagnostics for a unit without a serial log: one value per wake, sent before the STM cuts the power.
+  wifi_connect_time: { name: WiFi connect time }   # s from boot to the WiFi link (done_delay must stay well above it)
+  wifi_signal: { name: WiFi signal }               # dBm
+  stm_errors: { name: STM errors }                 # failed STM frames in this wake, normally 0
+  reset_reason: { name: Reset reason }             # Power On after an STM wake, Hardware Watchdog after an install
+
+# Home Assistant only keeps the last values of a device that sleeps if the device announces `has_deep_sleep`. That flag comes from
+# the deep_sleep component. This block never puts the chip to sleep (no run_duration): the STM cuts the power. Add the device to
+# Home Assistant AFTER it runs this config, otherwise remove and re-add it.
+deep_sleep:

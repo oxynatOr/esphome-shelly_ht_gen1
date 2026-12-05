@@ -43,7 +43,7 @@ does **not** include cmd and len.
 | --- | --- | --- | --- |
 | 1 | - | 11 bytes (H&T) | Read status and measurement (below) |
 | 2 | 2 bytes `state`, `flags` (both must be < 7) | - | The ESP reports its state. The flag byte of the **last** cmd 2 decides whether the STM arms its periodic wake timer (see "Periodic wake") |
-| 3 | 5 bytes: temperature threshold u16 BE, humidity threshold u8, period u16 BE | - | Set the wake parameters. Period unit: see "Periodic wake" |
+| 3 | 5 bytes: temperature threshold u16 BE, humidity threshold u8, period u16 BE | - | Set the wake parameters. Thresholds: temperature in 1/8 degC (8 = 1 degC), humidity in 0.5 %RH (cross-check: espQToggle). Period unit: see "Periodic wake" |
 | 4 | 2 bytes: seconds u16 BE | 2 bytes echo | Keep the ESP powered for N seconds, `0` releases. The STM keeps it for about 88 % of the request (300 s gave about 265 s) |
 | 5 | - | 4 bytes BE | STM firmware version. Seen: `0x34` (stock 1.11.0 era) and the stock 1.14.0 wants `0x3A` |
 | 6 | - | - | "I am done": the STM cuts the ESP's power. The stock app sends it right after every successful cmd 1 |
@@ -98,6 +98,13 @@ HA keeps the last values of a sleeping ESPHome device only if the device announc
 went away. The config therefore has an empty `deep_sleep:` block (flag only; the STM cuts the power, the ESP never sleeps by itself) and the
 component runs `App.run_safe_shutdown_hooks(); App.teardown_components(1500);` before the shutdown sequence (verified).
 
+## Cross-check: espQToggle
+
+The [espQToggle](https://github.com/qtoggle/espqtoggle) firmware (Apache 2.0) has a driver for the H&T that was found independently of this work.
+It uses the same frame (`AA 99`, cmd, len, payload, checksum `0xFF - XOR`), SPI mode 3 on GPIO12 to 15, ACK `0x79`, a pulse on GPIO5 as reset, and the
+same measurement layout (temperature in 1/8 degC, humidity in 0.5 %RH). It keeps the unit awake with cmd 4 and has no wake cycle, shutdown or
+OTA; its cmd 3 is not used. Nothing was copied from it.
+
 ## Other Gen1 battery devices
 
 The stock packages of the Flood (SHWT-1), Smoke (SHSM-01), Door/Window (SHDW-1/2) and Button (SHBTN-1/2) use the same frame code and the
@@ -106,7 +113,9 @@ stock app, **untested**. Motion and TRV packages were not found.
 
 ## Open
 
-- Meaning of status byte 1 and of flag `0x02`; the real unit of the temperature threshold in cmd 3; sign range of the temperature.
+- Meaning of status byte 1 and of flag `0x02`; sign range of the temperature.
+- Cmd 2: [espQToggle](https://github.com/qtoggle/espqtoggle) uses it as an LED command, payload `{LED status, 0x04}` with 1 = on, 2 = off, 3 = slow
+  blink, 4 = fast blink, and always `0x04` as the second byte. That may explain the `state` byte and the flag bit 2 seen here; not verified.
 - Real battery life, WiFi behaviour at low voltage, a battery-percent curve for the cells in use (the stock's linear 2.65 .. 2.9 V
   mapping is what the component uses).
 - The short-interval timing (52.5 s per unit, about 177 s minimum) was measured on STM `0x34`. On `0x3A` the 1 h interval was

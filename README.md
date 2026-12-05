@@ -264,6 +264,7 @@ Needs `g++`. In Docker with the project mounted read-only: the command is in the
 ## 🙏 Credits
 
 - [**ESPHome**](https://esphome.io/) — the framework this is a component for. The `esphome_ota` backend of `gen1_ota` is derived in part from ESPHome's own OTA backend (GPL-3.0).
+- [**espQToggle**](https://github.com/qtoggle/espqtoggle) — its H&T driver found the same SPI frame independently; used as a cross-check (temperature and humidity threshold units). No code was taken from it.
 - **STMicroelectronics** (datasheet DS10668) and **Sensirion** (SHT30) — the pin functions of the STM32 were read from the public datasheet and checked on the board.
 - Everyone who tries this on their own unit and reports back: you will be listed here.
 

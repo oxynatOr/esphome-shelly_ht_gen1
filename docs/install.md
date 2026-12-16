@@ -4,7 +4,7 @@
 Shelly / Allterco.
 
 The OTA part (rBoot layout, slots, `gen1_ota` component, packages for the stock updater, way back) is documented in the
-[Free-Shelly-OTA Gen1 README](https://github.com/oxynatOr/free-shelly-ota/tree/feature/gen1-ota-component/experimental/gen1). This page only
+[Free-Shelly-OTA Gen1 README](https://github.com/oxynatOr/free-shelly-ota/tree/main/experimental/gen1). This page only
 lists what is specific to the H&T.
 
 ## What is specific to the H&T

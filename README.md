@@ -39,20 +39,27 @@ runs on a battery with an hourly wake, reports to Home Assistant and updates ove
 
 ---
 
-## 📊 One week on a battery
+## 📊 On a battery: about 25 days on one charge
 
-*2026-11-27 → 2026-12-04, one unit, one LiFePO4 CR123A cell, `done_when_sent: true`*
+*One unit, one LiFePO4 CR123A cell, hourly wake, put in on 2026-11-20 (charge level unknown)*
 
 | | |
 |:--|:--|
-| ⏱️ Hourly wakes | **166**, no missing report, no STM error, no reset |
-| 🔁 Boot to boot | median **3655 s** (3647 – 3668 s) |
-| 📶 WiFi connect | median **6.9 s**, 90 % under 11.2 s, max 19.3 s (hidden SSID) |
-| 🔋 Cell voltage | 3.230 V → 3.182 V (about 6.5 mV a day, flat plateau) |
+| ⏱️ Hourly wakes | 166 in one week and 238 in ten days: **no missing report**, no STM error |
+| 🔁 Boot to boot | median **3654 to 3655 s** |
+| 📶 WiFi connect | median **6.6 to 6.9 s**, max 23.6 s (hidden SSID), no worse at low voltage |
 
-> [!NOTE]
-> The voltage trend says nothing about the remaining life, and the `battery` percent of the stock mapping stayed at 100 % for this
-> cell type. **Battery life is not measured.** About 12 s awake per wake instead of 30 s is inferred from the boot-to-boot times, not logged.
+| Date (daily mean) | 11-27 | 12-04 | 12-06 | 12-10 | 12-12 | 12-13 | 12-14 | 12-15 | 12-16 (last value) |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| Cell voltage | 3.23 V | 3.18 V | 3.16 V | 3.15 V | 3.10 V | 3.05 V | 2.97 V | 2.86 V | 2.71 V |
+
+> [!IMPORTANT]
+> The voltage stays flat for weeks and then drops within days: **the warning time is short**. The `battery` percent of the stock mapping stayed
+> at 100 % until about 2.9 V and then fell from 82 % to 19 % within a day, so watch the voltage (for example an alert below 3.05 V), not the percent.
+> Take a LiFePO4 cell out before it gets down to about 2.5 V.
+
+This is one data point, not a rating: the cell's capacity and starting charge are unknown, and the first week ran 30 s awake per wake
+instead of about 12 s (`done_when_sent: true`, inferred from the boot-to-boot times, not logged).
 
 ---
 
@@ -111,7 +118,7 @@ ESPHome runs from **slot 0**; the stock firmware stays in **slot 1** as the way 
 | File system 1 | `0x1BB000` | 256 kB | stock file system of slot 1 |
 | RF calibration / SDK parameters | `0x1FB000` … `0x200000` | 20 kB | **never write** |
 
-The same table as a file: [`SHHT-1-stock.csv`](https://github.com/oxynatOr/free-shelly-ota/blob/feature/gen1-ota-component/experimental/gen1/components/gen1_ota/partitions/SHHT-1-stock.csv),
+The same table as a file: [`SHHT-1-stock.csv`](https://github.com/oxynatOr/free-shelly-ota/blob/main/experimental/gen1/components/gen1_ota/partitions/SHHT-1-stock.csv),
 shipped with `gen1_ota`. **Use this CSV for the H&T**: the rBoot config sits at `0x7000` here (at `0x1000` on e.g. the Shelly 1), and a build with the
 wrong CSV reads the wrong sector, never confirms its boot and falls back to the stock.
 
@@ -142,7 +149,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/oxynatOr/free-shelly-ota
-      ref: feature/gen1-ota-component   # until it is merged
+      ref: main
       path: experimental/gen1/components
     components: [gen1_ota]
 
@@ -241,7 +248,7 @@ component ends the session at 80 % with the normal shutdown sequence. Start an O
 <summary><b>🚫 Not tested</b></summary>
 <br>
 
-A whole battery life, other units, `device: flood` (layout taken from the Flood stock app, never run), the Smoke / Door-Window / Button Gen1 devices.
+Battery life with other cells, other units, `device: flood` (layout taken from the Flood stock app, never run), the Smoke / Door-Window / Button Gen1 devices.
 
 </details>
 

@@ -116,9 +116,8 @@ stock app, **untested**. Motion and TRV packages were not found.
 - Meaning of status byte 1 and of flag `0x02`; sign range of the temperature.
 - Cmd 2: [espQToggle](https://github.com/qtoggle/espqtoggle) uses it as an LED command, payload `{LED status, 0x04}` with 1 = on, 2 = off, 3 = slow
   blink, 4 = fast blink, and always `0x04` as the second byte. That may explain the `state` byte and the flag bit 2 seen here; not verified.
-- Real battery life, WiFi behaviour at low voltage, a battery-percent curve for the cells in use (the stock's linear 2.65 .. 2.9 V
-  mapping is what the component uses).
+- Battery life with other cells, and a battery-percent curve for the cells in use (the stock's linear mapping up to 2.9 V does not suit LiFePO4).
 - The short-interval timing (52.5 s per unit, about 177 s minimum) was measured on STM `0x34`. On `0x3A` the 1 h interval was
   confirmed (about 3634 s) and value 6 gave 317 s twice, but value 2 gave 211 s and 138 s, so the minimum on `0x3A` is not settled.
-- The battery percent of the stock mapping is useless for a 3.2 V LiFePO4 cell (it stayed at 100 % for a week); the voltage sensor is the
-  value to use.
+- The battery percent of the stock mapping is of little use for a 3.2 V LiFePO4 cell: it stayed at 100 % until about 2.9 V, then fell from 82 %
+  to 19 % within a day (one charge, about 25 days of hourly wakes). Use the voltage sensor.

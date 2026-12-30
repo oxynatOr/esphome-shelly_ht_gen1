@@ -60,7 +60,10 @@ does **not** include cmd and len.
 | 5-8 | temperature, int32 BE; degC = raw * 0.125 |
 | 9-10 | humidity, u16 BE; %RH = raw * 0.5 |
 
-The sign handling of the temperature was not checked with a negative value. The Flood (SHWT-1) payload is 10 bytes (no humidity) and
+The sign of the temperature is right below 0 °C: in a freezer set to -18 °C the unit reported -11.9 °C, then -16.4 °C (2026-12-29, STM
+`0x3A`, no reference thermometer next to it).
+
+The Flood (SHWT-1) payload is 10 bytes (no humidity) and
 its cmd 3 carries `temp threshold u16, period u16, rain_sensor u8`; that layout comes from the stock app only and the component's
 `device: flood` has never been run.
 

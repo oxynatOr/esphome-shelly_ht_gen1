@@ -91,7 +91,7 @@ struct Status {
   uint8_t unknown1;
   uint8_t wake;
   uint16_t battery_raw;
-  int32_t temp_raw;   // 1/8 degC, sign handling unverified
+  int32_t temp_raw;   // 1/8 degC, signed (checked down to -16.4 degC)
   uint16_t hum_raw;   // 0.5 %RH, the stock clamps to 200 (0 on devices without humidity)
   bool humidity_valid;  // false on FLOOD
   float temperature_c;
